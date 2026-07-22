@@ -47,5 +47,5 @@ configMapGenerator:
       - LOG_LEVEL=INFO
 
 images:
-  - name: us-docker.pkg.dev/runwhen-nonprod-shared/public-images/debugabee-watcher
+  - name: ghcr.io/stewartshea/debugabee
     newTag: latest

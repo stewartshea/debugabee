@@ -20,7 +20,7 @@ spec:
       serviceAccountName: debugabee-agent
       containers:
         - name: watcher
-          image: us-docker.pkg.dev/runwhen-nonprod-shared/public-images/debugabee-watcher:latest
+          image: ghcr.io/stewartshea/debugabee:latest
           command: ["bun", "run", "src/watcher/index.ts"]
           # Config comes from debugabee-env ConfigMap (kustomization configMapGenerator).
           # Secrets come from debugabee-agent-secrets (synced by SecretProviderClass).
