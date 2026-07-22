@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: debugabee-watcher
+  namespace: debugabee
+  labels:
+    app: debugabee-watcher
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: debugabee-watcher
+  template:
+    metadata:
+      labels:
+        app: debugabee-watcher
+    spec:
+      serviceAccountName: debugabee-agent
+      containers:
+        - name: watcher
+          image: us-docker.pkg.dev/runwhen-nonprod-shared/public-images/debugabee-watcher:latest
+          command: ["bun", "run", "src/watcher/index.ts"]
+          # Config comes from debugabee-env ConfigMap (kustomization configMapGenerator).
+          # Secrets come from debugabee-agent-secrets (synced by SecretProviderClass).
+          envFrom:
+            - configMapRef:
+                name: debugabee-env
+            - secretRef:
+                name: debugabee-agent-secrets
+          env:
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            - name: DEBUGABEE_NAMESPACE
+              value: "debugabee"
+          volumeMounts:
+            # Mount the CSI-synced secrets — presence of the mount is what
+            # triggers the vault-csi-driver to create/sync the K8s Secret
+            # referenced above via envFrom.
+            - name: agent-secrets
+              mountPath: /mnt/secrets
+              readOnly: true
+            - name: opencode-config
+              mountPath: /home/bun/.config/opencode/opencode.json
+              subPath: opencode.json
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+      volumes:
+        - name: agent-secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: debugabee-agent-secrets-provider
+        - name: opencode-config
+          configMap:
+            name: opencode-config

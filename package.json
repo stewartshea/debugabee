@@ -1,0 +1,26 @@
+{
+  "name": "debugabee",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "GitHub App for automated PR code review — replaces Cursor Bugbot. Watches PRs and dispatches opencode subagents to review, comment, and advise.",
+  "private": true,
+  "scripts": {
+    "build": "bun build src/watcher/index.ts --outdir dist",
+    "dev": "bun run --watch src/watcher/index.ts",
+    "start": "bun run dist/index.js",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@octokit/app": "^15.1.0",
+    "@octokit/auth-app": "^7.1.4",
+    "@octokit/rest": "^21.0.2",
+    "ioredis": "^5.4.1",
+    "yaml": "^2.6.1",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "bun-types": "^1.1.42",
+    "typescript": "^5.7.2"
+  }
+}

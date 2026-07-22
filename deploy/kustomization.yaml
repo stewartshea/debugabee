@@ -1,0 +1,51 @@
+# Flux entry point for debugabee.
+# Applies namespace, RBAC, Vault CSI SecretProviderClass, Redis Sentinel
+# HelmRelease, opencode ConfigMap, watcher Deployment, plus the generated
+# debugabee-env ConfigMap consumed by the watcher via envFrom.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: debugabee
+
+commonLabels:
+  app.kubernetes.io/name: debugabee
+  app.kubernetes.io/part-of: debugabee
+
+resources:
+  - namespace.yaml
+  - rbac.yaml
+  - secrets.yaml
+  - redis.yaml
+  - opencode-config.yaml
+  - watcher-deployment.yaml
+
+# Non-secret runtime config. Secrets live in debugabee-agent-secrets
+# (synced by the SecretProviderClass in secrets.yaml).
+configMapGenerator:
+  - name: debugabee-env
+    literals:
+      # Redis connection — Sentinel-fronted; the debugabee-redis release
+      # exposes the headless Sentinel service and the master service.
+      - REDIS_HOST=debugabee-redis-sentinel-headless
+      - REDIS_PORT=26379
+      - REDIS_MASTER_NAME=mymaster
+      - REDIS_DB=0
+      # Legacy convenience URL for consumers that don't speak Sentinel yet.
+      - REDIS_URL=redis://debugabee-redis-master.debugabee.svc.cluster.local:6379
+      # Watcher loop tuning.
+      - POLL_INTERVAL=30
+      - POLL_INTERVAL_SECONDS=30
+      - MAX_CONCURRENT_REVIEWS=5
+      - STATUS_CHECK_INTERVAL_SECONDS=60
+      - REVIEW_RETRY_LIMIT=3
+      # Bot identity + label state machine.
+      - DEBUGABEE_BOT_LOGIN=debugabee[bot]
+      - REVIEW_LABEL=debugabee-review
+      - REVIEW_IN_PROGRESS_LABEL=review-in-progress
+      - REVIEW_COMPLETE_LABEL=review-complete
+      - NEEDS_HUMAN_LABEL=needs-human
+      # Observability.
+      - LOG_LEVEL=INFO
+
+images:
+  - name: us-docker.pkg.dev/runwhen-nonprod-shared/public-images/debugabee-watcher
+    newTag: latest

@@ -1,0 +1,63 @@
+# Redis Sentinel — session store for debugabee watcher.
+# Keys: debugabee:pr:{owner}/{repo}/{number}
+# Auth: disabled (in-cluster only, single namespace).
+# Sentinel: enabled for automatic failover.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: debugabee-redis
+  namespace: debugabee
+spec:
+  releaseName: debugabee-redis
+  chartRef:
+    kind: OCIRepository
+    name: bitnami-redis
+    namespace: flux-system
+  interval: 5m
+  # https://github.com/bitnami/charts/blob/main/bitnami/redis
+  values:
+    global:
+      storageClass: premium-rwo
+    auth:
+      enabled: false
+      sentinel: false
+    image:
+      registry: docker.io
+      repository: bitnamilegacy/redis
+      tag: 8.2.1
+    master:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+      serviceAccount:
+        create: false
+    replica:
+      replicaCount: 2
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+      serviceAccount:
+        create: false
+    sentinel:
+      enabled: true
+      automateClusterRecovery: true
+      downAfterMilliseconds: 5000
+      image:
+        registry: docker.io
+        repository: bitnamilegacy/redis-sentinel
+        tag: 8.2.1
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 200m
+          memory: 256Mi

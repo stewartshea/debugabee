@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opencode-config
+  namespace: debugabee
+data:
+  opencode.json: |
+    {
+      "$schema": "https://opencode.ai/config.json",
+      "model": "openrouter/deepseek/deepseek-v4-flash",
+      "instructions": [
+        ".cursor/rules/debugabee-project.mdc",
+        ".cursor/rules/review-pipeline.mdc"
+      ],
+      "provider": {
+        "openrouter": {
+          "options": {
+            "apiKey": "{env:OPENROUTER_API_KEY}"
+          }
+        }
+      }
+    }
