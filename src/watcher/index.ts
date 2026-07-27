@@ -34,10 +34,12 @@ function connectRedis(): Redis {
   const redis = new Redis(REDIS_URL, {
     maxRetriesPerRequest: 3,
     enableOfflineQueue: false,
-    lazyConnect: false,
+    lazyConnect: true,
   });
   redis.on("error", (err) => {
-    console.warn("[debugabee] Redis error:", err.message);
+    if (process.env["LOG_LEVEL"] === "DEBUG") {
+      console.warn("[debugabee] Redis error:", err.message);
+    }
   });
   return redis;
 }
@@ -60,12 +62,16 @@ async function writeSession(
   key: string,
   session: WatcherSession,
 ): Promise<void> {
-  await redis.set(
-    key,
-    JSON.stringify(session),
-    "EX",
-    60 * 60 * 24 * 7,
-  );
+  try {
+    await redis.set(
+      key,
+      JSON.stringify(session),
+      "EX",
+      60 * 60 * 24 * 7,
+    );
+  } catch (err) {
+    console.warn(`[debugabee] Redis write failed for ${key}:`, err);
+  }
 }
 
 interface PRInfo {
@@ -83,10 +89,10 @@ async function searchReviewPRs(
   octokit: Octokit,
 ): Promise<PRInfo[]> {
   const q = `is:pr is:open label:${REVIEW_LABEL}`;
-  const { data: search } = await octokit.rest.search.issuesAndPullRequests({
+  const { data: search } = await octokit.request("GET /search/issues", {
     q,
-    sort: "updated",
-    order: "desc",
+    sort: "updated" as const,
+    order: "desc" as const,
     per_page: 30,
   });
 

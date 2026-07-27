@@ -140,10 +140,12 @@ function connectRedis(redisUrl: string): Redis {
   const redis = new Redis(redisUrl, {
     maxRetriesPerRequest: 3,
     enableOfflineQueue: false,
-    lazyConnect: false,
+    lazyConnect: true,
   });
   redis.on("error", (err) => {
-    console.warn("[debugabee] Redis error:", err.message);
+    if (process.env["LOG_LEVEL"] === "DEBUG") {
+      console.warn("[debugabee] Redis error:", err.message);
+    }
   });
   return redis;
 }
