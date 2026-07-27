@@ -53,7 +53,7 @@ function parsePositiveInt(name: string, raw: string): number {
   return parsed;
 }
 
-function normalizePrivateKey(raw: string): string {
+export function normalizePrivateKey(raw: string): string {
   // Env-injected PEM keys frequently arrive with literal `\n` escape sequences
   // (Kubernetes Secrets exposed via env, .env files, most CI providers). When
   // real newlines are already present we leave the string untouched.
@@ -131,4 +131,37 @@ export async function getInstallationId(appOctokit: Octokit): Promise<number> {
  */
 export function getAuthenticatedOctokit(): Promise<Octokit> {
   return createOctokit();
+}
+
+/**
+ * Bootstrap an installation-authenticated Octokit without requiring
+ * GITHUB_APP_INSTALLATION_ID in the environment.
+ *
+ *   appId + privateKey → JWT → app-level Octokit → discover installation
+ *   → installation token → Octokit
+ *
+ * Used by the watcher at startup — reads GITHUB_APP_ID and
+ * GITHUB_APP_PRIVATE_KEY from process.env, auto-discovers the
+ * installation ID via GET /app/installations, then returns a fully
+ * authenticated Octokit. Throws GitHubAuthError if credentials are
+ * missing or the App has no installations.
+ */
+export async function bootstrapOctokit(): Promise<Octokit> {
+  const appId = parsePositiveInt("GITHUB_APP_ID", requireEnv("GITHUB_APP_ID"));
+  const privateKey = normalizePrivateKey(requireEnv("GITHUB_APP_PRIVATE_KEY"));
+
+  const appOctokit = new Octokit({
+    authStrategy: createAppAuth,
+    auth: { appId, privateKey },
+  });
+
+  const installationId = await getInstallationId(appOctokit);
+  console.log(
+    `[debugabee] Discovered GitHub App installation ${installationId}`,
+  );
+
+  return new Octokit({
+    authStrategy: createAppAuth,
+    auth: { appId, privateKey, installationId },
+  });
 }

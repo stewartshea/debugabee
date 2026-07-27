@@ -7,9 +7,9 @@ WORKDIR /app
 # git for cloning target repos; github-cli for `gh` auth/API operations.
 RUN apk add --no-cache git github-cli
 
-# Install production dependencies first (better layer caching).
+# Install dependencies first (better layer caching).
 COPY package.json bun.lock ./
-RUN bun install --production --frozen-lockfile
+RUN bun install
 
 # Application source.
 COPY src/ ./src/
