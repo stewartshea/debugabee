@@ -137,6 +137,26 @@ function toSessionState(raw: z.infer<typeof SessionStateSchema>): SessionState {
 // ---------------------------------------------------------------------------
 
 function connectRedis(redisUrl: string): Redis {
+  const sentinelHost = process.env["REDIS_HOST"];
+  const sentinelPort = Number.parseInt(process.env["REDIS_PORT"] ?? "26379", 10);
+  const masterName = process.env["REDIS_MASTER_NAME"] ?? "mymaster";
+
+  if (sentinelHost !== undefined && sentinelHost.length > 0) {
+    const redis = new Redis({
+      sentinels: [{ host: sentinelHost, port: sentinelPort || 26379 }],
+      name: masterName,
+      maxRetriesPerRequest: 3,
+      enableOfflineQueue: false,
+      lazyConnect: true,
+    });
+    redis.on("error", (err) => {
+      if (process.env["LOG_LEVEL"] === "DEBUG") {
+        console.warn("[debugabee] Redis error:", err.message);
+      }
+    });
+    return redis;
+  }
+
   const redis = new Redis(redisUrl, {
     maxRetriesPerRequest: 3,
     enableOfflineQueue: false,
