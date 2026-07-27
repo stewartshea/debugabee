@@ -137,11 +137,15 @@ function toSessionState(raw: z.infer<typeof SessionStateSchema>): SessionState {
 // ---------------------------------------------------------------------------
 
 function connectRedis(redisUrl: string): Redis {
-  return new Redis(redisUrl, {
+  const redis = new Redis(redisUrl, {
     maxRetriesPerRequest: 3,
     enableOfflineQueue: false,
     lazyConnect: false,
   });
+  redis.on("error", (err) => {
+    console.warn("[debugabee] Redis error:", err.message);
+  });
+  return redis;
 }
 
 async function readSession(redis: Redis, key: string): Promise<SessionState | null> {

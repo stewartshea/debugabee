@@ -31,11 +31,15 @@ interface WatcherSession {
 }
 
 function connectRedis(): Redis {
-  return new Redis(REDIS_URL, {
+  const redis = new Redis(REDIS_URL, {
     maxRetriesPerRequest: 3,
     enableOfflineQueue: false,
     lazyConnect: false,
   });
+  redis.on("error", (err) => {
+    console.warn("[debugabee] Redis error:", err.message);
+  });
+  return redis;
 }
 
 async function readSession(
@@ -319,10 +323,18 @@ async function main(): Promise<void> {
   console.log("debugabee watcher starting...");
 
   const redis = connectRedis();
-  console.log("[debugabee] Connected to Redis");
 
-  const octokit = await bootstrapOctokit();
-  console.log("[debugabee] GitHub App authenticated");
+  let octokit: ReturnType<typeof bootstrapOctokit> extends Promise<infer T> ? T : never;
+  while (true) {
+    try {
+      octokit = await bootstrapOctokit();
+      console.log("[debugabee] GitHub App authenticated");
+      break;
+    } catch (err) {
+      console.error("[debugabee] Auth failed, retrying in 30s:", err);
+      await sleep(30_000);
+    }
+  }
 
   console.log(
     `[debugabee] Polling every ${POLL_INTERVAL_MS / 1000}s, max ${MAX_CONCURRENT} concurrent reviews`,

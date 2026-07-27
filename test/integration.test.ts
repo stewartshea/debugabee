@@ -36,6 +36,9 @@ const redisStore = new Map<string, string>();
 mock.module("ioredis", () => ({
   Redis: class FakeRedis {
     constructor(_url?: string, _opts?: unknown) {}
+    on(_event: string, _listener: (...args: unknown[]) => void): this {
+      return this;
+    }
     async get(key: string): Promise<string | null> {
       return redisStore.get(key) ?? null;
     }
