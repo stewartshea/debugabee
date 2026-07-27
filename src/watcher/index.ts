@@ -40,7 +40,7 @@ function connectRedis(): Redis {
       sentinels: [{ host: sentinelHost, port: sentinelPort || 26379 }],
       name: masterName,
       maxRetriesPerRequest: 3,
-      enableOfflineQueue: false,
+      enableOfflineQueue: true,
       lazyConnect: true,
     });
     redis.on("error", (err) => {
